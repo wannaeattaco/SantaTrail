@@ -1,0 +1,20 @@
+{
+  "fileType": "Plan",
+  "groundStation": "QGroundControl",
+  "mission": {
+    "items": [
+      {
+        "params": [
+          0,
+          0,
+          0,
+          0,
+          13.8455,
+          100.5688,
+          10
+        ]
+      }
+    ]
+  },
+  "version": 1
+}
