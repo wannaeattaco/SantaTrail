@@ -1,3 +1,21 @@
+# Unity generated folders (should be ignored)
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+UserSettings/
+
+# Ignore Unity package binaries and caches
+Packages/*/Binaries/
+Packages/*/bin/
+Packages/*/obj/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
