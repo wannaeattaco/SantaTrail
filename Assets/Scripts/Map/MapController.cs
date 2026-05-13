@@ -2,15 +2,12 @@ using UnityEngine;
 
 public class MapController : MonoBehaviour
 {
-    // 🔼 Top-left (NW)
     public double topLeftLat = 13.846778;
     public double topLeftLon = 100.567024;
 
-    // 🔽 Bottom-right (SE)
     public double bottomRightLat = 13.844237;
     public double bottomRightLon = 100.570725;
 
-    // 🎯 Center (must match SITL)
     public double homeLat = 13.8455075;
     public double homeLon = 100.5688745;
 
@@ -27,7 +24,6 @@ public class MapController : MonoBehaviour
         float width = Mathf.Abs(bottomRight.x - topLeft.x);
         float height = Mathf.Abs(topLeft.z - bottomRight.z);
 
-        // Unity plane size = 10 units
         transform.localScale = new Vector3(width / 10f, 1, height / 10f);
 
         Vector3 center = (topLeft + bottomRight) / 2f;

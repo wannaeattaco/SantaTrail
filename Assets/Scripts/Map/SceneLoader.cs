@@ -3,36 +3,7 @@ using System.IO;
 using System.Diagnostics;
 using Debug = UnityEngine.Debug;
 using System.Collections;
-[System.Serializable]
-public class Features
-{
-    
-    public float 
-    
-    elevation_range;
-    public float building_density;
-    public bool water_present;
-    public float vegetation_density;
-}
 
-[System.Serializable]
-public class GPSWaypoint
-{
-    public float lat;
-    public float lon;
-    public float alt;
-}
-
-[System.Serializable]
-public class Result
-{
-    public string scene;
-    public Features features;
-    public GPSWaypoint[] waypoints;
-    public GPSWaypoint[][] rivers;
-    public float[] elevation_data;
-    public int grid_size;
-}
 
 public class SceneLoader : MonoBehaviour
 {
@@ -45,16 +16,20 @@ public Camera droneCamera;
 
     [Header("Python Script")]
     public string pythonPath = "/Users/notebook/.pyenv/versions/3.10.18/bin/python3";
-    public string scriptPath = "/Users/notebook/Unity/DroneSim/uav-terrain-ai/backend/main.py";
-    public string outputPath = "/Users/notebook/Unity/DroneSim/uav-terrain-ai/backend/output.json";
+
+    string scriptPath;
+    string outputPath;
     [Header("Prefabs")]
     public GameObject treePrefab;
     public GameObject buildingPrefab;
 
     Terrain terrain;
+Process pythonProcess;
+bool pythonDone;
+int pythonExitCode = -1;
 void Awake()
 {
-    gps = FindObjectOfType<GPSConverter>();
+    gps = Object.FindFirstObjectByType<GPSConverter>();
 
     if (gps == null)
         Debug.LogError("❌ GPSConverter not found in scene");
@@ -62,6 +37,16 @@ void Awake()
 
 void Start()
 {
+    string projectRoot = Application.dataPath + "/../";
+    string backendPath = Path.Combine(projectRoot, "uav-terrain-ai/backend");
+
+    scriptPath = Path.Combine(backendPath, "main.py");
+    outputPath = Path.Combine(backendPath, "output.json");
+    if (!File.Exists(scriptPath))
+    {
+        Debug.LogError("❌ Python script NOT FOUND at: " + scriptPath);
+        return;
+    }
     
     Random.InitState(System.DateTime.Now.Millisecond);
     SetupDroneReference();
@@ -78,93 +63,140 @@ void Start()
     Debug.Log("Running Python at: " + scriptPath);
     Debug.Log("Expecting JSON at: " + outputPath);
 
+    if (File.Exists(outputPath))
+    {
+        File.Delete(outputPath);
+        Debug.Log("🧹 Old JSON deleted");
+    }
+
     RunPython();
-    StartCoroutine(WaitForJson());
+    StartCoroutine(InitializeEverything());
 }
 
-    // =========================
-    // WAIT FOR JSON (FIXED)
-    // =========================
-    IEnumerator WaitForJson()
+IEnumerator InitializeEverything()
 {
-    float timeout = 30f;
+    float timeout = 120f;
     float timer = 0f;
+    bool jsonReady = false;
 
-    Debug.Log("⏳ Waiting for JSON...");
+    Debug.Log("⏳ Waiting for JSON (validated)...");
 
     while (timer < timeout)
     {
-        if (File.Exists(outputPath))
+        if (!jsonReady && File.Exists(outputPath))
         {
             try
             {
                 string content = File.ReadAllText(outputPath);
-
-                if (!string.IsNullOrEmpty(content))
+                if (IsValidJson(content))
                 {
-                    Debug.Log("✅ JSON READY");
-                    break;
+                    jsonReady = true;
+                    Debug.Log("✅ JSON READY (validated)");
                 }
             }
-            catch
+            catch (System.Exception e)
             {
-                // file might still be writing
+                Debug.LogWarning("⚠️ JSON read error: " + e.Message);
             }
         }
 
-        timer += Time.deltaTime;
-        yield return null;
-    }
-
-    if (!File.Exists(outputPath))
-    {
-        Debug.LogError("❌ JSON not found after waiting");
-        yield break;
-    }
-
-    LoadAndGenerate();
-}
-    void LoadAndGenerate()
-    {
-        string json = File.ReadAllText(outputPath);
-        Result result = JsonUtility.FromJson<Result>(json);
-
-        Debug.Log($"Elevation sample → {result.elevation_data[0]}");
-
-        GenerateTerrain(result);
-
-        CarveRiversIntoTerrain(result);
-
-        
-
-        bool hasWater = result.features.water_present;
-
-        // only small chance if no real water
-        if (!hasWater && Random.value > 0.9f)
-            hasWater = true;
-
-        if (hasWater)
+        if (jsonReady)
         {
-            GenerateWater();
-            Debug.Log("🌊 Water generated");
+            LoadAndGenerate();
+            yield break;
         }
 
-        GenerateScene(result);
-        DrawPath(result);
-        DrawRivers(result);
+        if (pythonDone && pythonExitCode != 0)
+        {
+            Debug.LogError("❌ Python failed before JSON was produced. Aborting.");
+            yield break;
+        }
+
+        timer += 0.5f;
+        yield return new WaitForSeconds(0.5f);
     }
 
-    // =========================
-    // TERRAIN (FIXED)
-    // =========================
+    Debug.LogError("❌ Initialization timeout: JSON not ready within 120s");
+}
+bool IsValidJson(string content)
+{
+    if (string.IsNullOrEmpty(content)) return false;
+
+    content = content.Trim();
+    if (!content.StartsWith("{") || !content.EndsWith("}"))
+        return false;
+
+    try
+    {
+        Result test = JsonUtility.FromJson<Result>(content);
+        if (test == null) return false;
+        if (test.grid_size <= 0) return false;
+        if (test.elevation_data == null || test.elevation_data.Length == 0) return false;
+        return true;
+    }
+    catch
+    {
+        return false;
+    }
+}
+    void LoadAndGenerate()
+{
+    string json = File.ReadAllText(outputPath);
+    Result result = JsonUtility.FromJson<Result>(json);
+    if (result == null)
+    {
+        Debug.LogError("❌ Failed to parse JSON");
+        return;
+    }
+    if (result.features == null)
+    {
+        Debug.LogError("❌ JSON missing features");
+        return;
+    }
+
+    Debug.Log("🏢 JSON contains buildings: " + json.Contains("buildings"));
+
+    Debug.Log("🏢 Parsed buildings: " + 
+        (result.buildings == null ? "NULL" : result.buildings.Length.ToString()));
+
+    if (result.features.building_density == 0 &&
+        result.features.vegetation_density == 0)
+    {
+        result.scene = "urban";
+        Debug.Log("⚠️ OSM failed → forcing URBAN scene");
+    }
+
+    Debug.Log("🌍 Scene type: " + result.scene);
+
+    GenerateTerrain(result);
+    CarveRiversIntoTerrain(result);
+
+    bool hasWater = result.features.water_present;
+
+    if (!hasWater && Random.value > 0.9f)
+        hasWater = true;
+
+    if (hasWater)
+    {
+        GenerateWater();
+        Debug.Log("🌊 Water generated");
+    }
+
+    GenerateScene(result);
+    DrawPath(result);
+    DrawRivers(result);
+}
+
 void GenerateTerrain(Result result)
 {
     int size = result.grid_size;
 
     TerrainData terrainData = new TerrainData();
     terrainData.heightmapResolution = size + 1;
-    terrainData.size = new Vector3(scale, 6000f, scale);
+    float heightScale = result.features.elevation_range * 2f;
 
+
+terrainData.size = new Vector3(scale, Mathf.Clamp(heightScale, 50f, 800f), scale);
     float[,] heights = new float[size + 1, size + 1];
 
     float min = float.MaxValue;
@@ -198,12 +230,26 @@ void GenerateTerrain(Result result)
             ridge *= ridge;
 
             float detail = Mathf.PerlinNoise(nx * 20f, ny * 20f) * 0.15f;
+            float height;
 
-            float height =
-                baseHeight * 0.5f +
-                large * 0.3f +
-                ridge * 0.6f +
-                detail;
+            if (result.scene == "urban")
+            {
+                height = baseHeight * 0.98f;
+
+                height += detail * 0.005f;
+            }
+            else if (result.scene == "plain")
+            {
+                height = baseHeight * 0.95f + detail * 0.01f;
+            }
+            else if (result.scene == "forest")
+            {
+                height = baseHeight * 0.8f + large * 0.15f + detail * 0.05f;
+            }
+            else
+            {
+                height = baseHeight * 0.6f + large * 0.25f + ridge * 0.15f;
+            }
 
             heights[y, x] = Mathf.Clamp01(height);
         }
@@ -211,14 +257,12 @@ void GenerateTerrain(Result result)
 
     terrainData.SetHeights(0, 0, heights);
 
-    // ✅ CREATE terrain
     GameObject terrainObj = Terrain.CreateTerrainGameObject(terrainData);
     terrainObj.transform.position = new Vector3(-scale / 2, 0, -scale / 2);
 
     terrain = terrainObj.GetComponent<Terrain>();
 
-    // ✅ give terrain to altitude mapper (ONLY system used)
-    DroneAltitudeMapper mapper = FindObjectOfType<DroneAltitudeMapper>();
+    DroneAltitudeMapper mapper = Object.FindFirstObjectByType<DroneAltitudeMapper>();
     if (mapper != null)
     {
         mapper.terrain = terrain;
@@ -226,15 +270,13 @@ void GenerateTerrain(Result result)
 
     Debug.Log($"🌄 Terrain generated | min:{min} max:{max} range:{range}");
 
-    // ✅ SAFE INITIAL SPAWN (IMPORTANT)
     if (droneTransform != null)
     {
         Vector3 pos = droneTransform.position;
 
         float ground = terrain.SampleHeight(pos);
 
-        pos.y = ground + 50f; // 🔥 SAFE HEIGHT (bigger than before)
-
+        pos.y = ground + 50f;
         droneTransform.position = pos;
 
         Debug.Log("🚁 Drone safely placed above terrain");
@@ -250,7 +292,6 @@ void GenerateWater()
 
     float minHeight = float.MaxValue;
 
-    // ✅ scan entire terrain
     for (int y = 0; y < res; y++)
     {
         for (int x = 0; x < res; x++)
@@ -260,7 +301,6 @@ void GenerateWater()
         }
     }
 
-    // ✅ place water slightly above lowest point
     waterHeight = minHeight + 3f;
 
     GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -277,27 +317,39 @@ void GenerateWater()
     // OBJECTS
     // =========================
     void GenerateScene(Result result)
+{
+    float veg = result.features.vegetation_density;
+    float build = result.features.building_density;
+
+    if (result.scene == "urban")
     {
-        float veg = result.features.vegetation_density;
-        float build = result.features.building_density;
-
-        // ✅ fallback if OSM failed
-        if (veg <= 0) veg = Random.Range(10f, 60f);
-        if (build <= 0) build = Random.Range(5f, 30f);
-
-        // 🌳 Trees scale with vegetation
-        int treeCount = Mathf.Clamp((int)(veg * 25), 200, 1500);
-        SpawnTrees(treeCount);
-
-        // 🏙 Buildings scale with density
-        if (build > 10)
-        {
-            int buildingCount = Mathf.Clamp((int)(build * 3), 10, 150);
-            SpawnBuildings(buildingCount);
-        }
-
-        Debug.Log($"🌳 Trees: {treeCount} | 🏙 Buildings: {(build > 10 ? "YES" : "NO")}");
+        veg = 5f;
+        build = 50f;
     }
+
+    if (result.scene == "plain")
+    {
+        veg = 10f;
+        build = 5f;
+    }
+
+    if (veg <= 0) veg = Random.Range(5f, 20f);
+    if (build <= 0) build = Random.Range(20f, 60f);
+
+    int treeCount = Mathf.Clamp((int)(veg * 10), 20, 300);
+    SpawnTrees(treeCount);
+
+if (result.buildings != null && result.buildings.Length > 0)
+{
+    SpawnRealBuildings(result);
+}
+else
+{
+    Debug.LogWarning("⚠️ No buildings from JSON");
+}
+
+    Debug.Log($"🌳 Trees: {treeCount} | 🏙 Buildings: {(build > 10 ? "YES" : "NO")}");
+}
 
 void SpawnTrees(int count)
 {
@@ -318,11 +370,9 @@ void SpawnTrees(int count)
 
         pos.y = terrain.SampleHeight(pos);
 
-        // ❌ HARD BLOCK: no trees in water
         if (waterHeight > 0 && pos.y <= waterHeight + 2f)
             continue;
 
-        // ❌ avoid steep slopes
         float slope = terrain.terrainData.GetSteepness(
             (pos.x + scale / 2) / scale,
             (pos.z + scale / 2) / scale
@@ -341,60 +391,61 @@ void SpawnTrees(int count)
 
     Debug.Log($"🌳 Spawned {spawned} trees (safe)");
 }
-
-    void SpawnBuildings(int count)
+void SpawnRealBuildings(Result result)
 {
-    if (buildingPrefab == null || terrain == null) return;
+    if (result.buildings == null || terrain == null) return;
 
-    int spawned = 0;
-    int attempts = 0;
-
-    while (spawned < count && attempts < count * 10)
+    foreach (var building in result.buildings)
     {
-        attempts++;
-
-        Vector3 pos = new Vector3(
-            Random.Range(-scale / 2, scale / 2),
-            0,
-            Random.Range(-scale / 2, scale / 2)
-        );
-
-        pos.y = terrain.SampleHeight(pos);
-
-        // ❌ DO NOT spawn in water
-        if (waterHeight > 0 && pos.y <= waterHeight + 2f)
+        if (building.points == null || building.points.Length < 3)
             continue;
 
-        // ❌ avoid steep slopes (buildings on flat land only)
-        float slope = terrain.terrainData.GetSteepness(
-            (pos.x + scale / 2) / scale,
-            (pos.z + scale / 2) / scale
-        );
+        float avgLat = 0;
+        float avgLon = 0;
 
-        if (slope > 15f) continue;
+        foreach (var p in building.points)
+        {
+            avgLat += p.lat;
+            avgLon += p.lon;
+        }
 
-        // ✅ random rotation
-        Quaternion rot = Quaternion.Euler(0, Random.Range(0, 360), 0);
+        avgLat /= building.points.Length;
+        avgLon /= building.points.Length;
 
-        // ✅ RANDOM HEIGHT (IMPORTANT PART)
-        GameObject b = Instantiate(buildingPrefab, pos, rot);
+        Vector3 center = gps.ConvertGPSToUnity(avgLat, avgLon, 0);
+        center.y = terrain.SampleHeight(center);
 
-        float densityFactor = Random.Range(0.5f, 2f);
-        float heightScale = Mathf.Lerp(0.5f, 3f, densityFactor);
-        b.transform.localScale = new Vector3(
-            b.transform.localScale.x,
-            b.transform.localScale.y * heightScale,
-            b.transform.localScale.z
+        GameObject b = Instantiate(buildingPrefab, center, Quaternion.identity);
+        if (b.GetComponent<House>() == null)
+        {
+            b.AddComponent<House>();
+        }
 
-        
-        );
+        float minX = float.MaxValue, maxX = float.MinValue;
+        float minZ = float.MaxValue, maxZ = float.MinValue;
 
-        spawned++;
-        if (Physics.CheckSphere(pos, 5f))
-            continue;
+        foreach (var p in building.points)
+        {
+            Vector3 pt = gps.ConvertGPSToUnity(p.lat, p.lon, 0);
+
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.z < minZ) minZ = pt.z;
+            if (pt.z > maxZ) maxZ = pt.z;
+        }
+
+        float width = Mathf.Clamp(maxX - minX, 5f, 80f);
+        float depth = Mathf.Clamp(maxZ - minZ, 5f, 80f);
+        float height = Random.Range(10f, 40f);
+
+        b.transform.localScale = new Vector3(width, height, depth);
+        if (b.GetComponent<Collider>() == null)
+        {
+            b.AddComponent<BoxCollider>();
+        }
     }
 
-    Debug.Log($"🏙 Spawned {spawned} buildings (safe + random height)");
+    Debug.Log("🏙 Real buildings spawned: " + result.buildings.Length);
 }
 
     // =========================
@@ -469,47 +520,48 @@ void SpawnTrees(int count)
         Camera.main.transform.rotation = Quaternion.Euler(45, 0, 0);
     }
 
-    void RunPython()
+   void RunPython()
 {
+    string customLocation = "13.8455,100.5688,10,0";
+
     ProcessStartInfo psi = new ProcessStartInfo
     {
         FileName = pythonPath,
-        Arguments = $"\"{scriptPath}\"",
+        Arguments = $"\"{scriptPath}\" --custom-location {customLocation}",
         UseShellExecute = false,
         RedirectStandardOutput = true,
         RedirectStandardError = true,
         CreateNoWindow = true
     };
 
-    Process p = new Process();
-    p.StartInfo = psi;
+    pythonDone = false;
+    pythonExitCode = -1;
+    pythonProcess = new Process();
+    pythonProcess.StartInfo = psi;
+    pythonProcess.EnableRaisingEvents = true;
 
-    // ✅ STREAM STDOUT LIVE
-    p.OutputDataReceived += (sender, args) =>
+    pythonProcess.OutputDataReceived += (sender, args) =>
     {
         if (!string.IsNullOrEmpty(args.Data))
-        {
             Debug.Log("[PYTHON] " + args.Data);
-        }
     };
 
-    // ✅ STREAM STDERR LIVE
-    p.ErrorDataReceived += (sender, args) =>
+    pythonProcess.ErrorDataReceived += (sender, args) =>
     {
         if (!string.IsNullOrEmpty(args.Data))
-        {
             Debug.LogError("🐍 ERROR: " + args.Data);
-        }
     };
 
-    p.Start();
+    pythonProcess.Exited += (sender, args) =>
+    {
+        pythonDone = true;
+        pythonExitCode = pythonProcess.ExitCode;
+        Debug.Log($"🐍 Python exited with code {pythonExitCode}");
+    };
 
-    // 🔥 start async read (IMPORTANT)
-    p.BeginOutputReadLine();
-    p.BeginErrorReadLine();
-
-    // ❌ DO NOT BLOCK HERE
-    // p.WaitForExit();  <-- REMOVE THIS
+    pythonProcess.Start();
+    pythonProcess.BeginOutputReadLine();
+    pythonProcess.BeginErrorReadLine();
 }
     void CarveRiversIntoTerrain(Result result)
 {
@@ -523,8 +575,8 @@ void SpawnTrees(int count)
     float originLat = result.waypoints[0].lat;
     float originLon = result.waypoints[0].lon;
 
-    float riverWidth = 6f;   // 🔥 adjust (bigger = wider river)
-    float depth = 0.02f;     // 🔥 adjust (bigger = deeper)
+    float riverWidth = 6f;
+    float depth = 0.02f;
 
     foreach (var river in result.rivers)
     {
@@ -580,9 +632,10 @@ void SetupDroneReference()
 Vector3 NEDToUnity(float north, float east, float down)
 {
     return new Vector3(
-        east,        // X
-        -down,       // Y (invert)
-        north        // Z
+        east,       
+        -down,     
+        north
     );
 }
+
 }

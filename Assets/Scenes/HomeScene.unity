@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 3556859}
   - component: {fileID: 3556858}
   m_Layer: 5
-  m_Name: AeroTrail
+  m_Name: SantaTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -176,17 +176,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: AERO<color=#22C55E>TRAIL</color>
+  m_text: SANTARAIL
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 9ad269c99dcf42b7aedefd83dd5a7b9d, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4281121768
+  m_fontColor: {r: 0.9098039, g: 0.73333335, b: 0.17254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -242,7 +242,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: -575.8247, w: -82.970276}
+  m_margin: {x: 0, y: 0, z: -613.96094, w: -82.970276}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -311,7 +311,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 1}
+  m_Color: {r: 0.1792453, g: 0.10380393, b: 0.051575292, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -348,6 +348,10 @@ PrefabInstance:
       propertyPath: m_text
       value: Continue training
       objectReference: {fileID: 0}
+    - target: {fileID: 1240008888974109630, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2100000, guid: 9ad269c99dcf42b7aedefd83dd5a7b9d, type: 2}
     - target: {fileID: 2609984103383954620, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_LocalScale.x
       value: 2
@@ -364,10 +368,26 @@ PrefabInstance:
       propertyPath: m_text
       value: MIssion I
       objectReference: {fileID: 0}
+    - target: {fileID: 4703328724223665345, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2100000, guid: 9ad269c99dcf42b7aedefd83dd5a7b9d, type: 2}
     - target: {fileID: 4833368273379898908, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 56496d89811c7f648b64855461bae628, type: 3}
+    - target: {fileID: 4833368273379898908, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4833368273379898908, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4833368273379898908, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Color.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5455271186829707781, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_Name
       value: PlayButton
@@ -453,6 +473,18 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Colors.m_NormalColor.b
+      value: 0.16629584
+      objectReference: {fileID: 0}
+    - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Colors.m_NormalColor.g
+      value: 0.2493689
+      objectReference: {fileID: 0}
+    - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_Colors.m_NormalColor.r
+      value: 0.3490566
+      objectReference: {fileID: 0}
+    - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -463,18 +495,18 @@ PrefabInstance:
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 980673429}
+      objectReference: {fileID: 1301188199}
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: GenerateMission
+      value: SelectLevel1
       objectReference: {fileID: 0}
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: MissionGenerator, Assembly-CSharp
+      value: PrototypeMenuController, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
@@ -490,6 +522,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7420034510537438799, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
   m_PrefabInstance: {fileID: 568253862}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &568253864 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7649115378710424714, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+  m_PrefabInstance: {fileID: 568253862}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1001 &706843432
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -525,6 +568,10 @@ PrefabInstance:
     - target: {fileID: 5455271186829707781, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_Name
       value: PlayButton (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 5455271186829707781, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7420034510537438799, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_Pivot.x
@@ -588,11 +635,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7420034510537438799, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 0
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 7420034510537438799, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0
+      value: -230
       objectReference: {fileID: 0}
     - target: {fileID: 7420034510537438799, guid: 6fd98c663240d4fa195f1af8e6db7dd0, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -884,6 +931,73 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &1301188198
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1301188200}
+  - component: {fileID: 1301188199}
+  m_Layer: 0
+  m_Name: PrototypeMenuController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1301188199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1301188198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f768b8a63720d46e5ba7e9d0304cc20f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PrototypeMenuController
+  levelDropdown: {fileID: 0}
+  levels:
+  - label: Level 1 - Training
+    sceneName: DroneSimulateArcGIS
+  - label: Level 2 - Demo
+    sceneName: DroneSimulateDemo
+  - label: Level 3 - Sandbox
+    sceneName: SampleScene
+  playButton: {fileID: 568253864}
+  gameStory: 'Christmas is at risk. The reindeer are grounded and you are the last
+    hope. Your only option is a delivery drone.
+
+
+    Fly over a real OpenStreetMap-based
+    city, locate buildings, fly close, and hover stably for a few seconds to complete
+    each delivery. The steadier you fly and the more buildings you reach, the higher
+    your score.'
+  gameplayLoop: 'Gameplay Loop: receive letter -> select gift -> check requirements
+    -> plan route -> fly to target -> get stability evaluation -> earn reward and
+    progress.'
+  storyText: {fileID: 0}
+  loopText: {fileID: 0}
+  selectedLevelText: {fileID: 0}
+--- !u!4 &1301188200
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1301188198}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1069, y: 903, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1519148315
 GameObject:
   m_ObjectHideFlags: 0
@@ -1203,3 +1317,4 @@ SceneRoots:
   - {fileID: 1519148319}
   - {fileID: 980673430}
   - {fileID: 1992861634}
+  - {fileID: 1301188200}

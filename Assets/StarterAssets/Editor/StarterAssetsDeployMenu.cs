@@ -20,14 +20,14 @@ namespace StarterAssets
         private const string PlayerCapsulePrefabName = "PlayerCapsule";
 
         // names in hierarchy
-        private const string CinemachineVirtualCameraName = "PlayerFollowCamera";
+        private const string CinemachineCameraName = "PlayerFollowCamera";
 
         // tags
         private const string PlayerTag = "Player";
         private const string MainCameraTag = "MainCamera";
         private const string CinemachineTargetTag = "CinemachineTarget";
 
-        private static GameObject _cinemachineVirtualCamera;
+        private static GameObject _cinemachineCamera;
         
         /// <summary>
         /// Deletes the scripting define set by the Package Checker.
@@ -44,14 +44,14 @@ namespace StarterAssets
         {
             CheckMainCamera(prefabFolder);
 
-            GameObject vcam = GameObject.Find(CinemachineVirtualCameraName);
+            GameObject vcam = GameObject.Find(CinemachineCameraName);
 
             if (!vcam)
             {
-                if (TryLocatePrefab(CinemachineVirtualCameraName, new string[]{prefabFolder}, new[] { typeof(CinemachineVirtualCamera) }, out GameObject vcamPrefab, out string _))
+                if (TryLocatePrefab(CinemachineCameraName, new string[]{prefabFolder}, new[] { typeof(CinemachineCamera) }, out GameObject vcamPrefab, out string _))
                 {
                     HandleInstantiatingPrefab(vcamPrefab, out vcam);
-                    _cinemachineVirtualCamera = vcam;
+                    _cinemachineCamera = vcam;
                 }
                 else
                 {
@@ -60,7 +60,7 @@ namespace StarterAssets
             }
             else
             {
-                _cinemachineVirtualCamera = vcam;
+                _cinemachineCamera = vcam;
             }
 
             GameObject[] targets = GameObject.FindGameObjectsWithTag(CinemachineTargetTag);
@@ -74,7 +74,7 @@ namespace StarterAssets
                 Undo.RegisterCreatedObjectUndo(target, "Created new cinemachine target");
             }
 
-            CheckVirtualCameraFollowReference(target, _cinemachineVirtualCamera);
+            CheckVirtualCameraFollowReference(target, _cinemachineCamera);
         }
 
         private static void CheckMainCamera(string inFolder)
@@ -105,7 +105,7 @@ namespace StarterAssets
             GameObject cinemachineVirtualCamera)
         {
             var serializedObject =
-                new SerializedObject(cinemachineVirtualCamera.GetComponent<CinemachineVirtualCamera>());
+                new SerializedObject(cinemachineVirtualCamera.GetComponent<CinemachineCamera>());
             var serializedProperty = serializedObject.FindProperty("m_Follow");
             serializedProperty.objectReferenceValue = target.transform;
             serializedObject.ApplyModifiedProperties();

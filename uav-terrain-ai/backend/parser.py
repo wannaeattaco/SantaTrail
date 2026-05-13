@@ -3,7 +3,7 @@ import json
 def load_plan(path):
     with open(path, "r") as f:
         content = f.read()
-        print("FILE CONTENT:\n", content[:200])  # debug
+        print("FILE CONTENT:\n", content[:200])
         return json.loads(content)
 
 def extract_waypoints(plan):
@@ -27,7 +27,7 @@ def extract_waypoints(plan):
 
     return waypoints
 
-def create_bbox(waypoints, margin = 0.02):
+def create_bbox(waypoints, margin = 0.001):
     lats = [w["lat"] for w in waypoints]
     lons = [w["lon"] for w in waypoints]
 

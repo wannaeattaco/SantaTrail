@@ -18,7 +18,7 @@ namespace StarterAssets
         [MenuItem(MenuRoot + "/Reset Third Person Controller Armature", false)]
         static void ResetThirdPersonControllerArmature()
         {
-            var thirdPersonControllers = FindObjectsOfType<ThirdPersonController>();
+            var thirdPersonControllers = Object.FindObjectsByType<ThirdPersonController>(FindObjectsSortMode.None);
             var player = thirdPersonControllers.FirstOrDefault(controller =>
                 controller.GetComponent<Animator>() && controller.CompareTag(PlayerTag));
 
@@ -51,7 +51,7 @@ namespace StarterAssets
         [MenuItem(MenuRoot + "/Reset Third Person Controller Capsule", false)]
         static void ResetThirdPersonControllerCapsule()
         {
-            var thirdPersonControllers = FindObjectsOfType<ThirdPersonController>();
+            var thirdPersonControllers = Object.FindObjectsByType<ThirdPersonController>(FindObjectsSortMode.None);
             var player = thirdPersonControllers.FirstOrDefault(controller =>
                 !controller.GetComponent<Animator>() && controller.CompareTag(PlayerTag));
 

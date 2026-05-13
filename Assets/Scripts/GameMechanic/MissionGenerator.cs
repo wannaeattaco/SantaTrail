@@ -1,74 +1,109 @@
+using System.Collections;
 using System.Diagnostics;
 using System.IO;
-using System.Threading.Tasks;
 using UnityEngine;
 
-public class TrainingManager : MonoBehaviour
+public class MissionGenerator : MonoBehaviour
 {
-    public void StartTraining()
-    {
-        UnityEngine.Debug.Log("Starting Full Training System...");
+    [Header("Optional Auto Run")]
+    public bool runOnStart;
 
-        Task.Run(() =>
+    [Header("Timeout")]
+    public float missionGenerateTimeoutSeconds = 10f;
+
+    void Start()
+    {
+        if (runOnStart)
         {
-            StartArduPilot();
-            OpenQGC();
             GenerateMission();
-        });
+        }
     }
 
-    void StartArduPilot()
+    public void GenerateMission()
     {
-        UnityEngine.Debug.Log("Starting ArduPilot...");
-
-        string scriptPath = "/Users/notebook/Unity/DronSim/Assets/Scripts/start_ardupilot.sh";
-
-        ProcessStartInfo psi = new ProcessStartInfo();
-        psi.FileName = "osascript";
-
-        psi.Arguments = "-e 'tell application \"Terminal\" to do script \"" + scriptPath + "\"'";
-
-        psi.UseShellExecute = false;
-
-        Process.Start(psi);
-    }
-    void OpenQGC()
-    {
-        UnityEngine.Debug.Log("Opening QGroundControl...");
-
-        Process.Start("open", "-a /Applications/QGroundControl.app");
-
-        System.Threading.Thread.Sleep(3000);
+        StartCoroutine(GenerateMissionRoutine());
     }
 
-    void GenerateMission()
+    private IEnumerator GenerateMissionRoutine()
     {
-        UnityEngine.Debug.Log("Generating mission...");
+        UnityEngine.Debug.Log("MissionGenerator: generating mission...");
 
-        string planPath = Application.dataPath + "/auto_mission.plan";
+        string planPath = Path.Combine(Application.dataPath, "auto_mission.plan");
+        string pythonScriptPath = Path.Combine(Application.dataPath, "Scripts/generate_mission.py");
 
-        if (File.Exists(planPath))
-            File.Delete(planPath);
-
-        ProcessStartInfo psi = new ProcessStartInfo();
-        psi.FileName = "/usr/bin/python3";
-        psi.Arguments = Application.dataPath + "/Scripts/generate_mission.py";
-        psi.WorkingDirectory = Application.dataPath;
-
-        psi.UseShellExecute = false;
-        psi.CreateNoWindow = true;
-
-        Process.Start(psi);
-
-        // Wait until file exists
-        while (!File.Exists(planPath))
+        if (!File.Exists(pythonScriptPath))
         {
-            System.Threading.Thread.Sleep(100);
+            UnityEngine.Debug.LogError($"MissionGenerator: script not found at {pythonScriptPath}");
+            yield break;
         }
 
-        UnityEngine.Debug.Log("Mission ready!");
+        try
+        {
+            if (File.Exists(planPath))
+            {
+                File.Delete(planPath);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogError($"MissionGenerator: failed to clean old mission file: {ex.Message}");
+            yield break;
+        }
 
-        // Open mission in QGC
-        // Process.Start("open", "-a /Applications/QGroundControl.app \"" + planPath + "\"");
+        Process process = null;
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/python3",
+                Arguments = $"\"{pythonScriptPath}\"",
+                WorkingDirectory = Application.dataPath,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            process = Process.Start(psi);
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogError($"MissionGenerator: failed to start python process: {ex.Message}");
+            yield break;
+        }
+
+        float elapsed = 0f;
+        while (!File.Exists(planPath) && elapsed < missionGenerateTimeoutSeconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        if (!File.Exists(planPath))
+        {
+            UnityEngine.Debug.LogError("MissionGenerator: mission generation timed out.");
+            yield break;
+        }
+
+        UnityEngine.Debug.Log("MissionGenerator: mission ready.");
+
+        try
+        {
+            var openQgcInfo = new ProcessStartInfo
+            {
+                FileName = "open",
+                Arguments = "-a /Applications/QGroundControl.app",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            Process.Start(openQgcInfo);
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogWarning($"MissionGenerator: could not launch QGroundControl automatically: {ex.Message}");
+        }
+
+        if (process != null && !process.HasExited)
+        {
+            process.Dispose();
+        }
     }
 }

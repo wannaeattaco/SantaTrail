@@ -1,34 +1,42 @@
 using UnityEngine;
+using Esri.ArcGISMapsSDK.Components;
+using Esri.GameEngine.Geometry;
 
 public class GPSConverter : MonoBehaviour
 {
-    const double R = 6378137.0;
+    private ArcGISMapComponent arcGISMap;
+
+    void Awake()
+    {
+        arcGISMap = Object.FindFirstObjectByType<ArcGISMapComponent>();
+
+        if (arcGISMap == null)
+        {
+            Debug.LogError("❌ ArcGISMapComponent NOT found in scene");
+        }
+    }
 
     public Vector3 ConvertGPSToUnity(double lat, double lon, double alt)
     {
-        double deg2rad = Mathf.Deg2Rad;
+        if (arcGISMap == null || arcGISMap.View == null)
+        {
+            Debug.LogError("❌ ArcGISMap not ready");
+            return Vector3.zero;
+        }
 
-        double dLat = (lat - GameManager.homeLat) * deg2rad;
-        double dLon = (lon - GameManager.homeLon) * deg2rad;
+        ArcGISPoint point = new ArcGISPoint(
+            lon,
+            lat,
+            alt,
+            ArcGISSpatialReference.WGS84()
+        );
 
-        double x = dLon * R * System.Math.Cos(GameManager.homeLat * deg2rad);
-        double z = dLat * R;
-        double y = alt - GameManager.homeAlt;
+        var worldPos = arcGISMap.View.GeographicToWorld(point);
 
-        return new Vector3((float)x, (float)y, (float)z);
-    }
-
-    // ✅ ADD IT HERE
-    public Vector2 UnityToGPS(Vector3 pos)
-    {
-        double deg2rad = Mathf.Deg2Rad;
-
-        double dLat = pos.z / R;
-        double dLon = pos.x / (R * System.Math.Cos(GameManager.homeLat * deg2rad));
-
-        double lat = GameManager.homeLat + dLat / deg2rad;
-        double lon = GameManager.homeLon + dLon / deg2rad;
-
-        return new Vector2((float)lat, (float)lon);
+        return new Vector3(
+            (float)worldPos.x,
+            (float)worldPos.y,
+            (float)worldPos.z
+        );
     }
 }

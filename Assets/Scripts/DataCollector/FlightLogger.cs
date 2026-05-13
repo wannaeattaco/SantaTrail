@@ -29,7 +29,7 @@ public class FlightLogger : MonoBehaviour
         // ✅ auto-find terrain if not assigned
         if (terrain == null)
         {
-            terrain = FindObjectOfType<Terrain>();
+            terrain = Object.FindFirstObjectByType<Terrain>();
             if (terrain == null) return;
         }
 

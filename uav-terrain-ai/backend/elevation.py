@@ -23,7 +23,6 @@ def generate_elevation_grid_fast(bbox, grid_size=25):
     url = "https://api.open-elevation.com/api/v1/lookup"
 
     try:
-        # ✅ LIMIT REQUEST SIZE (IMPORTANT)
         chunk_size = 100
         results = []
 
@@ -42,7 +41,6 @@ def generate_elevation_grid_fast(bbox, grid_size=25):
 
             results.extend(data["results"])
 
-        # ✅ BUILD GRID
         grid = []
         idx = 0
 
@@ -59,7 +57,6 @@ def generate_elevation_grid_fast(bbox, grid_size=25):
     except Exception as e:
         print("⚠️ Elevation failed → using fallback:", e)
 
-        # ✅ SMART FALLBACK (NOT FLAT!)
         base = random.uniform(50, 300)
 
         grid = []

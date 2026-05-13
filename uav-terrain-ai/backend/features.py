@@ -18,10 +18,8 @@ def compute_features(osm, elevation_grid, bbox):
     forest = count_tag(osm, "landuse", "forest")
     wood = count_tag(osm, "natural", "wood")
 
-    # ✅ flatten 2D grid → 1D list
     elevations = [h for row in elevation_grid for h in row]
 
-    # ✅ safe fallback if API failed
     if len(elevations) == 0:
         elevation_range = 0
     else:
@@ -51,7 +49,6 @@ def compute_area_km2(bbox):
     lat1, lat2 = bbox["south"], bbox["north"]
     lon1, lon2 = bbox["west"], bbox["east"]
 
-    # convert degree → meters
     lat_dist = (lat2 - lat1) * 111000
     lon_dist = (lon2 - lon1) * 111000 * math.cos(math.radians(lat1))
 

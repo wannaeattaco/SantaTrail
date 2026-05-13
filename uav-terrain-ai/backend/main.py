@@ -7,21 +7,27 @@ from elevation import generate_elevation_grid_fast
 from features import compute_features, extract_rivers
 from classifier import classify
 import sys
+
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--custom-location", type=str, default=None)
+args = parser.parse_args()
+
 sys.stdout.reconfigure(line_buffering=True)
 
 def get_random_location():
     import random
     import time
 
-    # ✅ IMPORTANT: true randomness
     random.seed(time.time())
 
     regions = [
-        (27.9881, 86.9250),   # Everest
-        (35.3606, 138.7274),  # Fuji
-        (46.8523, -121.7603), # Rainier
-        (45.8326, 6.8652),    # Alps
-        (35.6762, 139.6503),  # Tokyo hills
+        (27.9881, 86.9250),
+        (35.3606, 138.7274),
+        (46.8523, -121.7603),
+        (45.8326, 6.8652),
+        (35.6762, 139.6503),
     ]
 
     lat, lon = random.choice(regions)
@@ -34,9 +40,10 @@ def get_random_location():
     return lat, lon
 
 def generate_sitl_plan(path):
-    HOME_LAT = 13.8455
-    HOME_LON = 100.5688
-    HOME_ALT = 10
+    if args.custom_location:
+        lat, lon, alt, heading = map(float, args.custom_location.split(","))
+    else:
+        lat, lon, alt = 13.8455, 100.5688, 10
 
     plan = {
         "fileType": "Plan",
@@ -44,7 +51,7 @@ def generate_sitl_plan(path):
         "mission": {
             "items": [
                 {
-                    "params": [0,0,0,0, HOME_LAT, HOME_LON, HOME_ALT]
+                    "params": [0, 0, 0, 0, lat, lon, alt]
                 }
             ]
         },
@@ -54,8 +61,7 @@ def generate_sitl_plan(path):
     with open(path, "w") as f:
         json.dump(plan, f, indent=2)
 
-    print(f"📍 Using SITL location: {HOME_LAT}, {HOME_LON}")
-
+    print(f"📍 Using location: {lat}, {lon}")
 def generate_random_plan(path):
     center_lat, center_lon = get_random_location()
 
@@ -100,8 +106,31 @@ def run(plan_path):
     features = compute_features(osm_data, elevation_grid, bbox)
     scene = classify(features)
     rivers = extract_rivers(osm_data)
+    buildings = []
 
+    for el in osm_data["elements"]:
+        if el["type"] == "way" and "building" in el.get("tags", {}):
+            if "geometry" in el:
+                coords = []
+
+                for p in el["geometry"]:
+                    coords.append({
+                        "lat": p["lat"],
+                        "lon": p["lon"]
+                    })
+
+                if len(coords) > 2:
+                    buildings.append(coords)
     flat = [h for row in elevation_grid for h in row]
+    
+    print("🏢 Buildings extracted:", len(buildings))
+
+    buildings_wrapped = []
+
+    for b in buildings:
+        buildings_wrapped.append({
+            "points": b
+        })
 
     result = {
         "scene": scene,
@@ -109,7 +138,8 @@ def run(plan_path):
         "waypoints": waypoints,
         "elevation_data": flat,
         "grid_size": len(elevation_grid),
-        "rivers": rivers
+        "rivers": rivers,
+        "buildings": buildings_wrapped,
     }
 
     return result
@@ -127,21 +157,17 @@ if __name__ == "__main__":
     if os.path.exists(output_path):
         os.remove(output_path)
 
-    # 🔥 STEP 1: GENERATE PLAN
     print("🛠 Generating SITL-aligned plan...")
     generate_sitl_plan(plan_path)
 
-    # 🔥 STEP 2: CHECK FILE
     if not os.path.exists(plan_path):
         print("❌ PLAN NOT CREATED")
         exit()
 
     print("✅ PLAN CREATED")
 
-    # 🔥 STEP 3: RUN PIPELINE
     result = run(plan_path)
 
-    # 🔥 STEP 4: SAVE OUTPUT
     with open(output_path, "w") as f:
         json.dump(result, f)
 
